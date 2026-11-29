@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Hallabat — Planted Area</title>
+    <meta
+      name="description"
+      content="NDVI-based planted area for Hallabat land parcels by year and season."
+    />
+    <meta name="theme-color" content="#2c2418" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <main class="map-shell">
+        <div id="map" role="application" aria-label="Hallabat parcels map"></div>
+
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Hallabat · Jordan</p>
+            <h1>Planted area</h1>
+          </div>
+        </header>
+
+        <div class="map-toolbar">
+          <button id="reset-btn" type="button" title="Reset view to the land">
+            Reset land
+          </button>
+          <button id="locate-btn" type="button" title="Show my location">
+            My location
+          </button>
+          <span id="status" class="status" hidden></span>
+        </div>
+
+        <div class="legend" aria-hidden="true">
+          <span>Planted NDVI</span>
+          <div class="legend-bar"></div>
+          <div class="legend-labels">
+            <span id="legend-min">0.4</span><span>1.0</span>
+          </div>
+        </div>
+      </main>
+
+      <div id="sheet-scrim" class="sheet-scrim" hidden></div>
+
+      <aside
+        id="sheet"
+        class="sheet"
+        aria-label="Filters and planted area"
+        aria-expanded="false"
+      >
+        <div class="sheet-grab" id="sheet-grab">
+          <div class="sheet-handle-bar" aria-hidden="true"></div>
+          <div class="peek-summary">
+            <div class="peek-main">
+              <p class="peek-label">Selected planted</p>
+              <p class="peek-total">
+                <span id="total-donum">—</span>
+                <small>donum</small>
+              </p>
+              <p class="peek-period" id="active-period">—</p>
+            </div>
+            <button
+              id="sheet-toggle"
+              class="sheet-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="sheet"
+            >
+              <span class="sheet-toggle-text">More</span>
+              <span class="sheet-toggle-chevron" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p class="peek-hint" id="peek-hint">Swipe up for parcels, threshold &amp; details</p>
+        </div>
+
+        <section class="timeline-card" aria-label="Year timeline">
+          <div class="timeline-head">
+            <h2>Timeline</h2>
+            <p id="timeline-caption">Tap a year</p>
+          </div>
+          <div id="timeline" class="timeline" role="listbox" aria-label="Years from 2016"></div>
+          <div class="season-toggle" role="group" aria-label="Season">
+            <button type="button" data-season="Spring" aria-pressed="true">Spring</button>
+            <button type="button" data-season="Autumn" aria-pressed="false">Autumn</button>
+          </div>
+        </section>
+
+        <div class="sheet-body" id="sheet-body">
+          <section class="controls">
+            <fieldset>
+              <legend>Parcels</legend>
+              <div id="parcel-toggles" class="chip-row"></div>
+            </fieldset>
+
+            <label class="threshold-control" for="threshold">
+              <span class="threshold-label">
+                NDVI planted threshold
+                <strong id="threshold-value">0.40</strong>
+              </span>
+              <input
+                id="threshold"
+                type="range"
+                min="0.10"
+                max="0.80"
+                step="0.05"
+                value="0.40"
+              />
+              <span class="threshold-scale"><span>0.10</span><span>0.80</span></span>
+            </label>
+            <p class="hint">
+              Pixels above this NDVI count as planted. Default 0.40 matches the
+              Tableau analysis.
+            </p>
+          </section>
+
+          <section class="parcel-info" aria-live="polite">
+            <h2>Parcel info</h2>
+            <div id="parcel-info-cards" class="parcel-info-cards"></div>
+          </section>
+
+          <section class="stats" aria-live="polite">
+            <div class="stats-top">
+              <h2>This season by parcel</h2>
+            </div>
+            <ul id="parcel-stats"></ul>
+            <p class="meta-line" id="image-dates"></p>
+          </section>
+
+          <section class="table-wrap">
+            <h2>Activity by season</h2>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Year</th>
+                    <th>Season</th>
+                    <th>Parcel</th>
+                    <th class="num">Donum</th>
+                  </tr>
+                </thead>
+                <tbody id="summary-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <footer class="foot">
+            <p>
+              Area = distinct planted pixels ÷ 10 (donum). Parcel outlines follow
+              the NDVI pixel footprint. Spring = Jan–May, Autumn = Jun–Dec.
+            </p>
+          </footer>
+        </div>
+      </aside>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="app.js"></script>
+  </body>
+</html>
