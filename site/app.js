@@ -13,6 +13,7 @@
     pixelCache: new Map(), // parcelId -> {coords, totalDonum}
     seasonCache: new Map(), // `${id}_${year}_${season}` -> {ndvi, imageDates}
     landBounds: null,
+    farmId: "hallabat",
   };
 
   const els = {
@@ -80,8 +81,21 @@
   state.userLayer = L.layerGroup().addTo(map);
 
   function parcelColor(id) {
-    const colors = { 7: "#c4a35a", 11: "#6f9e4e", 26: "#4f8ea8" };
-    return colors[id] || "#f4efdf";
+    const colors = {
+      7: "#c4a35a",
+      11: "#6f9e4e",
+      26: "#4f8ea8",
+      "7": "#c4a35a",
+      "11": "#6f9e4e",
+      "26": "#4f8ea8",
+    };
+    if (colors[id]) return colors[id];
+    // Stable color from id string for cadastral parcels
+    const s = String(id);
+    let hash = 0;
+    for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+    const palette = ["#c4a35a", "#6f9e4e", "#4f8ea8", "#8a5a2b", "#3d6b3a", "#b08d57"];
+    return palette[hash % palette.length];
   }
 
   function featureStyle(feature) {
@@ -137,9 +151,19 @@
   }
 
   function parcelProfile(parcelId) {
-    const meta = state.meta.parcels.find((p) => p.id === parcelId);
-    const rows = state.summary.filter((r) => r.parcelId === parcelId);
-    const totalDonum = meta?.totalDonum ?? rows[0]?.totalDonum ?? 0;
+    // Hallabat numeric parcels use EOS summary; other farms use GeoJSON props
+    const meta = state.meta.parcels.find((p) => p.id === parcelId || String(p.id) === String(parcelId));
+    const rows = state.summary.filter(
+      (r) => r.parcelId === parcelId || String(r.parcelId) === String(parcelId)
+    );
+    let totalDonum = meta?.totalDonum ?? rows[0]?.totalDonum ?? 0;
+    if (!rows.length && state.parcelsLayer) {
+      state.parcelsLayer.eachLayer((layer) => {
+        if (String(layer.feature?.properties?.id) === String(parcelId)) {
+          totalDonum = layer.feature.properties.areaDonum || totalDonum;
+        }
+      });
+    }
     let maxPlanted = 0;
     let maxYear = null;
     let maxSeason = null;

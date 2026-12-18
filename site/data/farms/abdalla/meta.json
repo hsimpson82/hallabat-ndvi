@@ -1,0 +1,19 @@
+{
+  "id": "abdalla",
+  "name": "Abdalla Olive Farm",
+  "owner": "Abdalla (cousin)",
+  "crop": "olive",
+  "parcelCount": 4,
+  "totalAreaM2": 34578.2,
+  "totalDonum": 34.58,
+  "bbox": [
+    35.98656768283844,
+    32.2888141652119,
+    35.990977936172484,
+    32.29299712060151
+  ],
+  "center": [
+    35.988872414418275,
+    32.29092688945079
+  ]
+}

@@ -2,7 +2,10 @@
 
 Analysis of cultivated land parcels in Hallabat, Jordan, based on EOS NDVI imagery (2016–2025).
 
-The interactive website lives in [`site/`](site/): select parcels, year, and season to see planted area (donum) on a map, including your own location.
+The interactive website lives in [`site/`](site/):
+
+- [`site/index.html`](site/index.html) — planted-area map by year/season (Hallabat EOS NDVI)
+- [`site/ndvi.html`](site/ndvi.html) — Sentinel-2 NDVI / NDMI time series for Hallabat, Abdalla, and Hamza (map heatmap, play/scrubber, YoY Jun–Dec chart, parcel filters)
 
 ## Data logic (matches Tableau)
 
@@ -32,6 +35,38 @@ python scripts/build_site_data.py
 ```
 
 Source extract: `Data/EOS/EOS_ndvi_all_fields_wgs84.hyper`
+
+## Farms + dense NDVI time series
+
+Parcels:
+
+- `Abdalla/` — cousin’s olive farm (4 KML parcels)
+- `Hamza/` — friend’s farm (3 KML + 1 KMZ)
+- Hallabat — existing EOS NDVI parcels 7 / 11 / 26
+
+Build farm GeoJSON:
+
+```bash
+python scripts/build_farm_geometries.py
+```
+
+Pull Sentinel-2 NDVI (~2016–today). **Not true daily** — Sentinel-2 revisit is ~5 days; the script keeps every usable clear scene:
+
+```bash
+python scripts/fetch_ndvi_timeseries.py --farm all
+# or one farm / year while testing:
+python scripts/fetch_ndvi_timeseries.py --farm hamza --year 2024
+```
+
+Outputs land in `site/data/farms/<farm>/ndvi/` (PNG previews + float16 arrays + `index.json`).
+
+NDMI (moisture) aligned to the same clear dates:
+
+```bash
+python scripts/fetch_ndmi_timeseries.py --farm all
+```
+
+Large `arrays/` folders are gitignored; previews + `index.json` + `per_parcel.json` are what the site needs on GitHub Pages.
 
 ## Publish on GitHub Pages (public HTTPS)
 

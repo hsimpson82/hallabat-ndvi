@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>NDVI / NDMI time series — Jordan farms</title>
+    <meta name="theme-color" content="#2c2418" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="ndvi.css" />
+  </head>
+  <body>
+    <div class="ndvi-app">
+      <header class="ndvi-top">
+        <div class="brand">
+          <a class="back" href="index.html">← Planted area</a>
+          <p class="eyebrow">Jordan farms</p>
+          <h1>Vegetation &amp; moisture</h1>
+        </div>
+        <div class="top-controls">
+          <div id="measure-tabs" class="farm-tabs measure-tabs" role="tablist" aria-label="Index">
+            <button type="button" role="tab" data-measure="ndvi" aria-selected="true">NDVI</button>
+            <button type="button" role="tab" data-measure="ndmi" aria-selected="false">NDMI</button>
+          </div>
+          <div id="farm-tabs" class="farm-tabs" role="tablist" aria-label="Farms"></div>
+        </div>
+      </header>
+
+      <aside class="ndvi-side">
+        <section class="card">
+          <h2>Parcels</h2>
+          <p class="hint">Toggle parcels to include in the average chart.</p>
+          <div id="parcel-toggles" class="chip-row"></div>
+          <div class="row-actions">
+            <button type="button" id="select-all">All</button>
+            <button type="button" id="select-none">None</button>
+          </div>
+        </section>
+
+        <section class="card player-card">
+          <h2>Scene player</h2>
+          <p class="date-line"><strong id="date-label">—</strong></p>
+          <p id="scene-meta" class="meta">—</p>
+          <input id="scrubber" type="range" min="0" max="0" value="0" step="1" />
+          <div class="player-controls">
+            <button type="button" id="prev">‹</button>
+            <button type="button" id="play">Play</button>
+            <button type="button" id="next">›</button>
+            <label>
+              Speed
+              <select id="speed">
+                <option value="800">Slow</option>
+                <option value="350" selected>Normal</option>
+                <option value="120">Fast</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint">
+            Sentinel-2 clear scenes (~5-day revisit), not true daily. Heatmap on
+            the map follows the scrubber / play.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>Land summary</h2>
+          <ul id="land-summary" class="summary-list"></ul>
+          <p id="status" class="status-line"></p>
+        </section>
+      </aside>
+
+      <main class="ndvi-main">
+        <div id="map" role="application" aria-label="NDVI map"></div>
+        <section class="chart-panel">
+          <div class="chart-head">
+            <div>
+              <h2 id="chart-title">Average NDVI over time</h2>
+              <p id="chart-caption">Selected parcels · whole land average</p>
+            </div>
+            <div class="chart-tools">
+              <div id="chart-modes" class="chart-modes" role="group" aria-label="Chart mode">
+                <button type="button" data-mode="full" aria-pressed="false">Full history</button>
+                <button type="button" data-mode="yoy" aria-pressed="true">YoY Jun–Dec</button>
+              </div>
+              <div class="y-scale" aria-label="Y axis range">
+                <label>Y min <input id="y-min" type="number" step="0.01" inputmode="decimal" /></label>
+                <label>Y max <input id="y-max" type="number" step="0.01" inputmode="decimal" /></label>
+                <button type="button" id="y-auto">Auto</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="ndvi-chart"></canvas>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="ndvi.js"></script>
+  </body>
+</html>

@@ -1,0 +1,62 @@
+{
+  "farms": [
+    {
+      "id": "hallabat",
+      "name": "Hallabat",
+      "owner": "Hallabat fields",
+      "crop": "cultivated",
+      "parcelCount": 3,
+      "totalAreaM2": 1829500.0,
+      "totalDonum": 1829.5,
+      "bbox": [
+        36.37937808046668,
+        32.11171808046667,
+        36.40184691953333,
+        32.129117
+      ],
+      "center": [
+        36.39094521786385,
+        32.121091793707
+      ]
+    },
+    {
+      "id": "abdalla",
+      "name": "Abdalla Olive Farm",
+      "owner": "Abdalla (cousin)",
+      "crop": "olive",
+      "parcelCount": 4,
+      "totalAreaM2": 34578.2,
+      "totalDonum": 34.58,
+      "bbox": [
+        35.98656768283844,
+        32.2888141652119,
+        35.990977936172484,
+        32.29299712060151
+      ],
+      "center": [
+        35.988872414418275,
+        32.29092688945079
+      ]
+    },
+    {
+      "id": "hamza",
+      "name": "Hamza Farm",
+      "owner": "Hamza (friend)",
+      "crop": "olive",
+      "parcelCount": 4,
+      "totalAreaM2": 4869.6,
+      "totalDonum": 4.87,
+      "bbox": [
+        35.61083847961426,
+        31.904353616611246,
+        35.61301713504791,
+        31.905581691974987
+      ],
+      "center": [
+        35.6119543488499,
+        31.90498107047664
+      ]
+    }
+  ],
+  "note": "Sentinel-2 revisit is ~5 days (not true daily). Pipeline stores every usable clear scene."
+}

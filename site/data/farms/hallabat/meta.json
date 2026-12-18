@@ -1,0 +1,19 @@
+{
+  "id": "hallabat",
+  "name": "Hallabat",
+  "owner": "Hallabat fields",
+  "crop": "cultivated",
+  "parcelCount": 3,
+  "totalAreaM2": 1829500.0,
+  "totalDonum": 1829.5,
+  "bbox": [
+    36.37937808046668,
+    32.11171808046667,
+    36.40184691953333,
+    32.129117
+  ],
+  "center": [
+    36.39094521786385,
+    32.121091793707
+  ]
+}

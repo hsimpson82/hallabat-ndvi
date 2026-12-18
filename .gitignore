@@ -6,3 +6,6 @@ __pycache__/
 hyperd.log
 scripts/.certs/
 *.pem
+# Large float arrays — keep local; previews + indexes ship for Pages
+site/data/farms/*/ndvi/arrays/
+site/data/farms/*/ndmi/arrays/

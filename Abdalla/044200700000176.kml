@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>Parcel 044200700000176</name>
+  <Placemark>
+  <name>Parcel 044200700000176</name>
+  <description><![CDATA[<table><tr><td>DLS_KEY</td><td>044200700000176</td></tr><tr><td>PARCEL_ID</td><td>00176</td></tr><tr><td>VILL_CODE</td><td>0442</td></tr><tr><td>HOD_CODE</td><td>007</td></tr><tr><td>area_m2</td><td>4063.83031659</td></tr><tr><td>price_m2</td><td>2.4</td></tr></table>]]></description>
+  <ExtendedData><Data name="DLS_KEY"><value>044200700000176</value></Data><Data name="PARCEL_ID"><value>00176</value></Data><Data name="VILL_CODE"><value>0442</value></Data><Data name="HOD_CODE"><value>007</value></Data><Data name="area"><value>4063.83031659</value></Data><Data name="price"><value>2.4</value></Data></ExtendedData>
+  <Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>35.98848044872284,32.291032632793176,0 35.989564061164856,32.29106891107709,0 35.989322662353516,32.29074240599924,0 35.98814249038696,32.29063810551824,0 35.98848044872284,32.291032632793176,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+</Placemark>
+</Document>
+</kml>
