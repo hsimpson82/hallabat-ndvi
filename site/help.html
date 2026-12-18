@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How to read these maps — Jordan farms</title>
+    <meta
+      name="description"
+      content="Guide to planted-area maps, NDVI, NDMI, and water use for Hallabat, Abdalla, and Hamza."
+    />
+    <meta name="theme-color" content="#2c2418" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="help.css" />
+  </head>
+  <body>
+    <div class="help-page">
+      <header class="help-hero">
+        <p class="eyebrow">Jordan farms</p>
+        <h1>How to read these maps</h1>
+        <p class="lede">
+          A short guide to planted area, vegetation greenness (NDVI), canopy
+          moisture (NDMI), and Hallabat water use — and what “good” vs “stress”
+          looks like for field crops and olives.
+        </p>
+        <nav class="help-nav" aria-label="Site">
+          <a href="index.html">Planted area</a>
+          <a href="ndvi.html">NDVI / NDMI</a>
+          <a href="ndvi.html?farm=hallabat">Hallabat series</a>
+          <a href="ndvi.html?farm=abdalla">Abdalla olives</a>
+        </nav>
+      </header>
+
+      <main class="help-main">
+        <nav class="toc" aria-label="On this page">
+          <a href="#pages">What each page does</a>
+          <a href="#ndvi-ndmi">NDVI vs NDMI</a>
+          <a href="#hallabat">Hallabat field crops</a>
+          <a href="#abdalla">Abdalla olives</a>
+          <a href="#hamza">Hamza palms</a>
+          <a href="#water">Water bars</a>
+          <a href="#tips">Practical tips</a>
+        </nav>
+
+        <article class="help-body">
+          <section id="pages">
+            <h2>What each page does</h2>
+            <p>
+              <strong>Planted area</strong> (<a href="index.html">index</a>) is
+              the Hallabat season map: pick a year and Spring or Autumn, see
+              which pixels look planted (NDVI above the threshold), and compare
+              years on the timeline. The blue bar is annual irrigation water
+              (m³) from the Water Authority meter.
+            </p>
+            <p>
+              <strong>Vegetation &amp; moisture</strong>
+              (<a href="ndvi.html">(NDVI / NDMI)</a> is the satellite scrubber
+              for Hallabat, Abdalla, and Hamza. Play clear Sentinel-2 scenes
+              (~every 5 days when skies allow), filter parcels, and compare
+              Jun–Dec year-over-year on the chart.
+            </p>
+          </section>
+
+          <section id="ndvi-ndmi">
+            <h2>NDVI vs NDMI in one minute</h2>
+            <dl class="defs">
+              <div>
+                <dt>NDVI</dt>
+                <dd>
+                  Greenness / vigor. High = dense, healthy leaves. Low = bare
+                  soil, dry crop, or dormant canopy. Scale roughly −0.1 to 1.0;
+                  on these farms useful action is usually in a much narrower
+                  band — use the chart’s Y min/max to zoom.
+                </dd>
+              </div>
+              <div>
+                <dt>NDMI</dt>
+                <dd>
+                  Canopy / leaf moisture (NIR vs SWIR). Higher = wetter
+                  vegetation; drops often show drying or irrigation gaps before
+                  NDVI fully collapses. Useful next to water use and heat
+                  waves.
+                </dd>
+              </div>
+            </dl>
+            <p class="note">
+              Neither index is “truth” by itself. Clouds, soil between trees,
+              and harvest timing all move the numbers. Prefer
+              <em>same season, year vs year</em> and
+              <em>parcel vs parcel</em> on the same day.
+            </p>
+          </section>
+
+          <section id="hallabat">
+            <h2>Hallabat — field crops</h2>
+            <p>
+              Hallabat is seasonal cultivation. Expect a clearer seasonal pulse
+              than on olive or palm land.
+            </p>
+            <ul>
+              <li>
+                <strong>Spring (Jan–May) NDVI:</strong> green-up and peak
+                planted cover. A weak spring vs other years (or vs water used)
+                can mean late planting, poor stand, or drought.
+              </li>
+              <li>
+                <strong>Autumn (Jun–Dec) NDVI:</strong> summer/fall crop or
+                residue. Big autumn planted area with low NDMI may mean canopy
+                is there but dry.
+              </li>
+              <li>
+                <strong>YoY Jun–Dec chart:</strong> overlay years — a line that
+                sits well below peers in mid-summer is a stress flag; a line
+                that stays higher through autumn can mean longer green cover.
+              </li>
+              <li>
+                <strong>NDMI:</strong> watch for sharp mid-season drops while
+                NDVI is still moderate — often moisture stress before dieback
+                shows in greenness.
+              </li>
+              <li>
+                <strong>Water bars:</strong> more water with lower planted NDVI
+                (or lower NDMI) is a red flag for efficiency; less water with
+                still-strong NDVI can mean a good year or rainfall help.
+              </li>
+            </ul>
+            <p class="callout">
+              Hallabat tip: don’t chase absolute NDVI numbers. Ask “is this
+              June–Sep greener/wetter than the same months last year?” and
+              “does parcel 11 behave like 7 and 26?”
+            </p>
+          </section>
+
+          <section id="abdalla">
+            <h2>Abdalla — olives</h2>
+            <p>
+              Olives are a perennial canopy with a lot of soil showing between
+              trees. Absolute NDVI often looks
+              <strong>modest and flatter</strong> (~0.1–0.3) than Hallabat
+              fields. That is normal — not “dead land.”
+            </p>
+            <ul>
+              <li>
+                <strong>Look for anomalies, not high peaks.</strong> Compare
+                each Jun–Dec line to other years. A soft summer dip that is
+                deeper than usual, or a parcel that lags siblings, matters more
+                than the raw average.
+              </li>
+              <li>
+                <strong>NDMI for olives</strong> is especially useful: moisture
+                stress and irrigation timing often show here while NDVI moves
+                slowly.
+              </li>
+              <li>
+                <strong>Spring vs late summer:</strong> olives can green with
+                cool moisture then harden in heat. Persistent late-summer NDMI
+                collapse across several years is worth a field check.
+              </li>
+              <li>
+                <strong>Parcel toggles:</strong> turn parcels off one by one. A
+                weak block against three healthy ones is the actionable signal.
+              </li>
+            </ul>
+            <p class="callout">
+              Abdalla tip: use <em>YoY Jun–Dec</em> + zoomed Y axis. If 2024’s
+              dark line sits under the faded older years through August, that
+              year was harder on the grove — then check NDMI for the same
+              window.
+            </p>
+          </section>
+
+          <section id="hamza">
+            <h2>Hamza — palms</h2>
+            <p>
+              Mature palm canopy can make NDVI
+              <strong>saturate</strong> (healthy and very healthy look
+              similar). Prefer:
+            </p>
+            <ul>
+              <li>Year-over-year and parcel-vs-parcel differences</li>
+              <li>NDMI for drying / irrigation gaps</li>
+              <li>Sudden local drops on the map heatmap while neighbors hold</li>
+            </ul>
+          </section>
+
+          <section id="water">
+            <h2>Hallabat water on the timeline</h2>
+            <p>
+              On the planted-area page, each year column has three bars:
+            </p>
+            <ul class="legend-list">
+              <li><i class="swatch spring"></i> Spring planted (donum)</li>
+              <li><i class="swatch autumn"></i> Autumn planted (donum)</li>
+              <li><i class="swatch water"></i> Water used that calendar year (m³)</li>
+            </ul>
+            <p>
+              Hover a year for exact values. Water is annual meter consumption
+              (to 31 Dec), not split by season — so compare it to the
+              <em>whole year’s</em> planted story, not Spring alone.
+            </p>
+          </section>
+
+          <section id="tips">
+            <h2>Practical tips</h2>
+            <ol>
+              <li>
+                Start on <strong>YoY Jun–Dec</strong>, zoom Y so the lines
+                separate, then Play the map on a weak year.
+              </li>
+              <li>
+                Switch <strong>NDVI → NDMI</strong> for the same farm and
+                parcels — moisture often explains a greenness dip.
+              </li>
+              <li>
+                Sentinel-2 is not daily: gaps are clouds or skipped clear
+                scenes. Don’t over-read a single date.
+              </li>
+              <li>
+                Planted-area threshold (default 0.40) only affects the Hallabat
+                planted map, not the NDVI/NDMI average chart.
+              </li>
+            </ol>
+          </section>
+
+          <footer class="help-foot">
+            <p>
+              Data: Sentinel-2 via Microsoft Planetary Computer; Hallabat
+              planted layers from EOS NDVI extract; water from Water Authority
+              joint account statement (meter 64996418).
+            </p>
+            <p class="links">
+              <a href="index.html">Open planted area</a>
+              ·
+              <a href="ndvi.html">Open NDVI / NDMI</a>
+            </p>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

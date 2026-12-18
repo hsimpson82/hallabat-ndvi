@@ -60,13 +60,19 @@ input {
   border-bottom: 1px solid var(--line);
 }
 
+.brand-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.25rem;
+}
+
 .brand .back {
   display: inline-block;
   color: var(--field);
   font-weight: 700;
   text-decoration: none;
   font-size: 0.85rem;
-  margin-bottom: 0.25rem;
 }
 
 .eyebrow {
@@ -183,6 +189,27 @@ input {
   display: flex;
   gap: 0.4rem;
   margin-top: 0.65rem;
+}
+
+.area-actions {
+  margin-top: 0.45rem;
+}
+
+#draw-area[aria-pressed="true"] {
+  background: var(--soil);
+  color: #f7f3ea;
+}
+
+#area-filter-status {
+  margin-top: 0.55rem;
+  margin-bottom: 0;
+}
+
+.leaflet-draw-tooltip {
+  background: rgba(44, 36, 24, 0.92);
+  border: 0;
+  color: #f7f3ea;
+  box-shadow: none;
 }
 
 .row-actions button,
@@ -359,42 +386,150 @@ input {
   gap: 0.45rem;
 }
 
-.y-scale {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-  justify-content: flex-end;
+.half-tabs button {
+  min-width: 2.6rem;
 }
 
-.y-scale label {
-  display: flex;
+.half-tabs.is-disabled button,
+.chart-modes button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: #ebe4d8;
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+.half-tabs.is-disabled button[aria-pressed="true"] {
+  background: #ebe4d8;
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+.axis-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem 0.75rem;
+  padding: 0 1rem 0.35rem;
+  flex: 0 0 auto;
+}
+
+.axis-bar[hidden] {
+  display: none !important;
+}
+
+.dual-range {
+  display: grid;
+  grid-template-columns: auto 2.6rem minmax(0, 1fr) 2.6rem auto;
+  gap: 0.35rem;
   align-items: center;
-  gap: 0.3rem;
-  font-size: 0.75rem;
+  min-width: 0;
+}
+
+.dual-range[hidden] {
+  display: none !important;
+}
+
+.dual-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--soil-soft);
+}
+
+.dual-val {
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
 }
 
-.y-scale input {
-  width: 4.4rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #fffaf1;
-  padding: 0.25rem 0.35rem;
-  color: var(--soil);
-}
-
-.y-scale button {
+.dual-reset {
   border: 0;
   border-radius: 999px;
-  min-height: 34px;
-  padding: 0.3rem 0.7rem;
+  min-height: 28px;
+  padding: 0.15rem 0.5rem;
   background: var(--soil);
   color: #f7f3ea;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   cursor: pointer;
+}
+
+.dual-track {
+  position: relative;
+  height: 28px;
+}
+
+.dual-track input[type="range"] {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  margin: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+  appearance: none;
+  background: transparent;
+  accent-color: var(--field);
+}
+
+.dual-track input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(44, 36, 24, 0.14);
+}
+
+.dual-track input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(44, 36, 24, 0.14);
+}
+
+.dual-track input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--field);
+  border: 2px solid #fffaf1;
+  box-shadow: 0 1px 4px rgba(26, 22, 16, 0.25);
+  pointer-events: auto;
+  cursor: pointer;
+  margin-top: -6px;
+}
+
+.dual-track input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--field);
+  border: 2px solid #fffaf1;
+  box-shadow: 0 1px 4px rgba(26, 22, 16, 0.25);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.dual-track input[type="range"]:last-child {
+  accent-color: var(--soil);
+}
+
+.dual-track input[type="range"]:last-child::-webkit-slider-thumb {
+  background: var(--soil);
+}
+
+.dual-track input[type="range"]:last-child::-moz-range-thumb {
+  background: var(--soil);
+}
+
+@media (max-width: 900px) {
+  .axis-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .dual-range {
+    grid-template-columns: auto 2.4rem minmax(0, 1fr) 2.4rem auto;
+  }
 }
 
 .chart-wrap {

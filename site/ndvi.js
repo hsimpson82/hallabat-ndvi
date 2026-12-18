@@ -15,10 +15,23 @@
     timer: null,
     chart: null,
     chartMode: "yoy",
+    half: "h2",
     yMin: null,
     yMax: null,
+    xMinDay: 151,
+    xMaxDay: 364,
     water: null,
     waterChart: null,
+    drawLayer: null,
+    filterPolygon: null,
+    filterParcelIds: null,
+    areaMeans: {},
+  };
+
+  const HALF_RANGES = {
+    h1: { min: 0, max: 150 }, // Jan–May
+    h2: { min: 151, max: 364 }, // Jun–Dec
+    full: { min: 0, max: 364 },
   };
 
   const els = {
@@ -40,16 +53,43 @@
     chartCaption: document.getElementById("chart-caption"),
     chartModes: document.getElementById("chart-modes"),
     chartCanvas: document.getElementById("ndvi-chart"),
-    yMin: document.getElementById("y-min"),
-    yMax: document.getElementById("y-max"),
+    yMinLabel: document.getElementById("y-min-label"),
+    yMaxLabel: document.getElementById("y-max-label"),
+    yMinSlider: document.getElementById("y-min-slider"),
+    yMaxSlider: document.getElementById("y-max-slider"),
     yAuto: document.getElementById("y-auto"),
+    axisBar: document.getElementById("axis-bar"),
+    xScaleBlock: document.getElementById("x-scale-block"),
+    xHalfTabs: document.getElementById("x-half-tabs"),
+    xMinSlider: document.getElementById("x-min-slider"),
+    xMaxSlider: document.getElementById("x-max-slider"),
+    xMinLabel: document.getElementById("x-min-label"),
+    xMaxLabel: document.getElementById("x-max-label"),
     waterCanvas: document.getElementById("water-chart"),
     waterCard: document.getElementById("water-card"),
     waterCardCaption: document.getElementById("water-card-caption"),
     waterList: document.getElementById("water-list"),
+    drawArea: document.getElementById("draw-area"),
+    clearArea: document.getElementById("clear-area"),
+    areaFilterStatus: document.getElementById("area-filter-status"),
   };
 
   const map = L.map("map", { zoomControl: true });
+  // Keep drawn polygons above the NDVI/NDMI image overlay (overlayPane = 400).
+  map.createPane("drawPane");
+  map.getPane("drawPane").style.zIndex = 450;
+  map.getPane("drawPane").style.pointerEvents = "none";
+
+  const DRAW_STYLE = {
+    pane: "drawPane",
+    color: "#f0c56d",
+    weight: 3,
+    opacity: 1,
+    fillColor: "#f0c56d",
+    fillOpacity: 0.22,
+    interactive: false,
+  };
+
   L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     {
@@ -68,6 +108,20 @@
       layer.on("click", () => toggleParcel(id));
     },
   }).addTo(map);
+
+  state.drawLayer = new L.FeatureGroup().addTo(map);
+  let drawHandler = null;
+
+  if (typeof L.Draw !== "undefined") {
+    map.on(L.Draw.Event.CREATED, (e) => {
+      stopDrawHandler();
+      state.drawLayer.clearLayers();
+      // Rebuild in drawPane — the Draw temp layer lives under the NDVI overlay.
+      const poly = L.polygon(e.layer.getLatLngs(), DRAW_STYLE);
+      state.drawLayer.addLayer(poly);
+      applyDrawnPolygon(poly);
+    });
+  }
 
   function measureLabel() {
     return state.measure === "ndmi" ? "NDMI" : "NDVI";
@@ -164,6 +218,7 @@
 
   async function selectFarm(farmId) {
     stopPlay();
+    clearAreaFilter(false);
     state.farmId = farmId;
     renderFarmTabs();
     state.farmMeta = await loadJson(`data/farms/${farmId}/meta.json`);
@@ -214,6 +269,7 @@
     state.measure = measure;
     state.yMin = null;
     state.yMax = null;
+    applyHalfPreset(state.half, false);
     syncMeasureTabs();
     syncUrl();
     await loadMeasure(state.farmId);
@@ -250,6 +306,7 @@
       );
     });
     state.parcelsLayer.setStyle((feature) => parcelStyle(feature.properties.id));
+    updateAreaUi();
     updateChart();
     updateSceneMeta();
     renderLandSummary();
@@ -257,20 +314,174 @@
 
   function renderLandSummary() {
     const feats = state.parcels.features;
-    const selected = feats.filter((f) => state.selected.has(String(f.properties.id)));
+    const activeIds = activeParcelIds();
+    const selected = feats.filter((f) => activeIds.has(String(f.properties.id)));
     const total = selected.reduce((s, f) => s + (f.properties.areaDonum || 0), 0);
     const annual = state.water?.annual || [];
     const latest = annual.length ? annual[annual.length - 1] : null;
     const waterRow = latest
       ? `<li><span>Water ${latest.year}</span><strong>${latest.consumption.toLocaleString()} m³</strong></li>`
       : "";
+    const areaRow = state.filterParcelIds
+      ? `<li><span>Drawn filter</span><strong>${state.filterParcelIds.size} parcels hit</strong></li>`
+      : "";
     els.landSummary.innerHTML = `
       <li><span>Farm</span><strong>${state.farmMeta.name}</strong></li>
       <li><span>Index</span><strong>${measureLabel()}</strong></li>
-      <li><span>Selected parcels</span><strong>${selected.length} / ${feats.length}</strong></li>
-      <li><span>Selected area</span><strong>${total.toFixed(2)} donum</strong></li>
+      <li><span>In average</span><strong>${selected.length} / ${feats.length}</strong></li>
+      <li><span>Area in average</span><strong>${total.toFixed(2)} donum</strong></li>
+      ${areaRow}
       ${waterRow}
     `;
+  }
+
+  function stopDrawHandler() {
+    if (drawHandler) {
+      drawHandler.disable();
+      drawHandler = null;
+    }
+    if (els.drawArea) els.drawArea.setAttribute("aria-pressed", "false");
+  }
+
+  function setAreaStatus(msg, show = true) {
+    if (!els.areaFilterStatus) return;
+    if (!show || !msg) {
+      els.areaFilterStatus.hidden = true;
+      els.areaFilterStatus.textContent = "";
+      return;
+    }
+    els.areaFilterStatus.hidden = false;
+    els.areaFilterStatus.textContent = msg;
+  }
+
+  function updateAreaUi() {
+    const active = !!(state.filterParcelIds && state.filterParcelIds.size);
+    if (els.clearArea) els.clearArea.hidden = !state.filterPolygon;
+    if (!state.filterPolygon) {
+      setAreaStatus("", false);
+      return;
+    }
+    if (!active) {
+      setAreaStatus(
+        "Drawn area does not cover any selected parcels — adjust the polygon or parcel chips."
+      );
+      return;
+    }
+    const n = activeParcelIds().size;
+    setAreaStatus(
+      `Area filter on · ${n} selected parcel${n === 1 ? "" : "s"} in the average.`
+    );
+  }
+
+  function clearAreaFilter(redraw = true) {
+    stopDrawHandler();
+    state.drawLayer?.clearLayers();
+    state.filterPolygon = null;
+    state.filterParcelIds = null;
+    state.areaMeans = {};
+    updateAreaUi();
+    if (redraw) {
+      updateChart();
+      updateSceneMeta();
+      renderLandSummary();
+    }
+  }
+
+  function pointInRing(latlng, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const yi = ring[i].lat;
+      const xi = ring[i].lng;
+      const yj = ring[j].lat;
+      const xj = ring[j].lng;
+      const intersect =
+        yi > latlng.lat !== yj > latlng.lat &&
+        latlng.lng < ((xj - xi) * (latlng.lat - yi)) / (yj - yi || 1e-12) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function featureOuterRings(feature) {
+    const g = feature.geometry;
+    if (!g) return [];
+    const toLatLngs = (coords) =>
+      coords.map(([lng, lat]) => L.latLng(lat, lng));
+    if (g.type === "Polygon") return [toLatLngs(g.coordinates[0])];
+    if (g.type === "MultiPolygon") {
+      return g.coordinates.map((poly) => toLatLngs(poly[0]));
+    }
+    return [];
+  }
+
+  function ringCentroid(ring) {
+    if (!ring.length) return null;
+    let lat = 0;
+    let lng = 0;
+    for (const p of ring) {
+      lat += p.lat;
+      lng += p.lng;
+    }
+    return L.latLng(lat / ring.length, lng / ring.length);
+  }
+
+  function parcelHitsPolygon(feature, drawRing) {
+    const rings = featureOuterRings(feature);
+    for (const ring of rings) {
+      const c = ringCentroid(ring);
+      if (c && pointInRing(c, drawRing)) return true;
+      for (const p of ring) {
+        if (pointInRing(p, drawRing)) return true;
+      }
+      for (const p of drawRing) {
+        if (pointInRing(p, ring)) return true;
+      }
+    }
+    return false;
+  }
+
+  function parcelsIntersectingPolygon(drawRing) {
+    const ids = new Set();
+    if (!state.parcels?.features?.length || !drawRing?.length) return ids;
+    for (const f of state.parcels.features) {
+      if (parcelHitsPolygon(f, drawRing)) {
+        ids.add(String(f.properties.id));
+      }
+    }
+    return ids;
+  }
+
+  function applyDrawnPolygon(layer) {
+    const latlngs = layer.getLatLngs();
+    const ring = Array.isArray(latlngs[0]) ? latlngs[0] : latlngs;
+    state.filterPolygon = ring;
+    state.filterParcelIds = parcelsIntersectingPolygon(ring);
+    state.areaMeans = {};
+    updateAreaUi();
+    updateChart();
+    updateSceneMeta();
+    renderLandSummary();
+  }
+
+  function toggleDrawArea() {
+    if (drawHandler) {
+      stopDrawHandler();
+      updateAreaUi();
+      return;
+    }
+    if (typeof L.Draw === "undefined") {
+      setAreaStatus("Drawing tools failed to load.");
+      return;
+    }
+    // Start a fresh shape; keep existing filter until the new polygon is finished.
+    drawHandler = new L.Draw.Polygon(map, {
+      allowIntersection: false,
+      showArea: false,
+      shapeOptions: { ...DRAW_STYLE, interactive: true },
+    });
+    drawHandler.enable();
+    if (els.drawArea) els.drawArea.setAttribute("aria-pressed", "true");
+    setAreaStatus("Click the map to draw a polygon. Click the first point to finish.");
   }
 
   function destroyWaterChart() {
@@ -443,6 +654,9 @@
       }).addTo(map);
     }
 
+    // Keep the filter polygon above the refreshed heatmap.
+    if (state.drawLayer) state.drawLayer.bringToFront();
+
     els.dateLabel.textContent = scene.date;
     els.scrubber.value = String(i);
     updateSceneMeta();
@@ -461,21 +675,35 @@
     state.waterChart.update("none");
   }
 
+  function activeParcelIds() {
+    if (state.filterParcelIds) {
+      const out = new Set();
+      for (const id of state.selected) {
+        if (state.filterParcelIds.has(id)) out.add(id);
+      }
+      return out;
+    }
+    return state.selected;
+  }
+
   function avgForScene(scene) {
     const date = scene.date;
     const key = meanKey();
     const parcelStats = state.perParcel[date];
-    if (parcelStats && state.selected.size) {
+    const ids = activeParcelIds();
+    if (parcelStats && ids.size) {
       let sum = 0;
       let weight = 0;
-      for (const id of state.selected) {
+      for (const id of ids) {
         const row = parcelStats[id];
         if (!row || row[key] == null || !row.validPixels) continue;
         sum += row[key] * row.validPixels;
         weight += row.validPixels;
       }
       if (weight > 0) return sum / weight;
+      if (state.filterParcelIds) return null;
     }
+    if (state.filterParcelIds) return null;
     return scene[key];
   }
 
@@ -504,29 +732,65 @@
     return { y, m, d };
   }
 
-  /** Days since June 1 (0 = Jun 1). Null outside Jun–Dec. */
-  function seasonDay(iso) {
-    const { y, m, d } = parseIso(iso);
-    if (m < 6) return null;
-    const date = Date.UTC(y, m - 1, d);
-    const jun1 = Date.UTC(y, 5, 1);
-    return Math.round((date - jun1) / 86400000);
+  /** Day of year, 0 = Jan 1 (non-leap calendar used for YoY overlay). */
+  function dayOfYear(iso) {
+    const { m, d } = parseIso(iso);
+    const date = Date.UTC(2021, m - 1, d);
+    const start = Date.UTC(2021, 0, 1);
+    return Math.round((date - start) / 86400000);
   }
 
-  function seasonDayLabel(day) {
+  function doyLabel(day) {
     const marks = [
-      [0, "Jun"],
-      [30, "Jul"],
-      [61, "Aug"],
-      [92, "Sep"],
-      [122, "Oct"],
-      [153, "Nov"],
-      [183, "Dec"],
+      [0, "Jan"],
+      [31, "Feb"],
+      [59, "Mar"],
+      [90, "Apr"],
+      [120, "May"],
+      [151, "Jun"],
+      [181, "Jul"],
+      [212, "Aug"],
+      [243, "Sep"],
+      [273, "Oct"],
+      [304, "Nov"],
+      [334, "Dec"],
     ];
     for (let i = marks.length - 1; i >= 0; i--) {
       if (day >= marks[i][0]) return marks[i][1];
     }
     return "";
+  }
+
+  function doyLabelShort(day) {
+    const d = new Date(Date.UTC(2021, 0, 1 + day));
+    return d.toLocaleString("en", { month: "short", day: "numeric", timeZone: "UTC" });
+  }
+
+  function resetYAuto() {
+    state.yMin = null;
+    state.yMax = null;
+  }
+
+  function applyHalfPreset(half, redraw = true) {
+    if (state.chartMode !== "yoy") return;
+    const range = HALF_RANGES[half] || HALF_RANGES.h2;
+    state.half = HALF_RANGES[half] ? half : "h2";
+    state.xMinDay = range.min;
+    state.xMaxDay = range.max;
+    resetYAuto();
+    syncHalfTabs();
+    if (redraw) updateChart();
+  }
+
+  function syncHalfTabs() {
+    const yoy = state.chartMode === "yoy";
+    els.xHalfTabs?.querySelectorAll("button[data-half]").forEach((btn) => {
+      btn.disabled = !yoy;
+      btn.setAttribute(
+        "aria-pressed",
+        yoy && btn.dataset.half === state.half ? "true" : "false"
+      );
+    });
   }
 
   function sceneValue(scene) {
@@ -568,28 +832,65 @@
     return { min, max, auto };
   }
 
+  function resolveXScale() {
+    const preset = HALF_RANGES[state.half] || HALF_RANGES.h2;
+    const min = state.xMinDay != null ? state.xMinDay : preset.min;
+    const max = state.xMaxDay != null ? state.xMaxDay : preset.max;
+    if (!(max > min)) return { min: preset.min, max: preset.max };
+    return { min, max };
+  }
+
+  function clampPair(min, max, lo, hi, minGap) {
+    let a = Math.max(lo, Math.min(hi, min));
+    let b = Math.max(lo, Math.min(hi, max));
+    if (b < a + minGap) {
+      if (a + minGap <= hi) b = a + minGap;
+      else a = Math.max(lo, b - minGap);
+    }
+    return [a, b];
+  }
+
   function syncYInputs(yScale) {
-    if (!els.yMin || !els.yMax) return;
-    if (document.activeElement !== els.yMin) {
-      els.yMin.value =
-        state.yMin != null ? String(state.yMin) : String(yScale.auto?.min ?? yScale.min);
+    const min = yScale.min;
+    const max = yScale.max;
+    if (els.yMinLabel) els.yMinLabel.textContent = min.toFixed(2);
+    if (els.yMaxLabel) els.yMaxLabel.textContent = max.toFixed(2);
+    // Slider uses hundredths: -0.20 → -20
+    if (els.yMinSlider && document.activeElement !== els.yMinSlider) {
+      els.yMinSlider.value = String(Math.round(min * 100));
     }
-    if (document.activeElement !== els.yMax) {
-      els.yMax.value =
-        state.yMax != null ? String(state.yMax) : String(yScale.auto?.max ?? yScale.max);
+    if (els.yMaxSlider && document.activeElement !== els.yMaxSlider) {
+      els.yMaxSlider.value = String(Math.round(max * 100));
     }
   }
 
-  function readYInput(el) {
-    const raw = el.value.trim();
-    if (raw === "") return null;
-    const n = Number(raw);
-    return Number.isFinite(n) ? n : null;
+  function syncXInputs(xScale) {
+    if (!els.xMinSlider || !els.xMaxSlider) return;
+    if (document.activeElement !== els.xMinSlider) {
+      els.xMinSlider.value = String(xScale.min);
+    }
+    if (document.activeElement !== els.xMaxSlider) {
+      els.xMaxSlider.value = String(xScale.max);
+    }
+    if (els.xMinLabel) els.xMinLabel.textContent = doyLabel(xScale.min) || doyLabelShort(xScale.min);
+    if (els.xMaxLabel) els.xMaxLabel.textContent = doyLabel(xScale.max) || doyLabelShort(xScale.max);
   }
 
-  function applyYInputs() {
-    state.yMin = readYInput(els.yMin);
-    state.yMax = readYInput(els.yMax);
+  function applyYSliders() {
+    let min = Number(els.yMinSlider.value) / 100;
+    let max = Number(els.yMaxSlider.value) / 100;
+    [min, max] = clampPair(min, max, -0.2, 1, 0.02);
+    state.yMin = Math.round(min * 100) / 100;
+    state.yMax = Math.round(max * 100) / 100;
+    updateChart();
+  }
+
+  function applyXSliders() {
+    let min = Number(els.xMinSlider.value);
+    let max = Number(els.xMaxSlider.value);
+    [min, max] = clampPair(min, max, 0, 364, 7);
+    state.xMinDay = Math.round(min);
+    state.xMaxDay = Math.round(max);
     updateChart();
   }
 
@@ -601,6 +902,14 @@
         btn.dataset.mode === state.chartMode ? "true" : "false"
       );
     });
+    const yoy = state.chartMode === "yoy";
+    if (els.xScaleBlock) els.xScaleBlock.hidden = !yoy;
+    if (els.xHalfTabs) {
+      els.xHalfTabs.hidden = false;
+      els.xHalfTabs.classList.toggle("is-disabled", !yoy);
+      els.xHalfTabs.setAttribute("aria-disabled", yoy ? "false" : "true");
+    }
+    syncHalfTabs();
   }
 
   function updateChart() {
@@ -621,13 +930,11 @@
     const yScale = resolveYScale(values);
     syncYInputs(yScale);
 
-    const selectedCount = state.selected.size;
-    const totalCount = state.parcels.features.length;
     const hasParcelStats = Object.keys(state.perParcel).length > 0;
     const yNote =
       state.yMin != null || state.yMax != null ? "manual Y" : "auto Y";
     els.chartCaption.textContent = hasParcelStats
-      ? `${selectedCount}/${totalCount} parcels · pixel-weighted avg · ${yNote}`
+      ? `${chartScopeNote()} · pixel-weighted avg · ${yNote}`
       : `Whole-farm average · ${yNote}`;
 
     const cursor = values.map((v, i) =>
@@ -708,12 +1015,21 @@
     });
   }
 
+  function chartScopeNote() {
+    const totalCount = state.parcels.features.length;
+    const active = activeParcelIds().size;
+    if (state.filterParcelIds) {
+      return `Drawn area · ${active} parcels`;
+    }
+    return `${active}/${totalCount} parcels`;
+  }
+
   function updateYoyChart(scenes) {
     const label = measureLabel();
     const byYear = new Map();
     for (let i = 0; i < scenes.length; i++) {
       const scene = scenes[i];
-      const day = seasonDay(scene.date);
+      const day = dayOfYear(scene.date);
       if (day == null) continue;
       const v = sceneValue(scene);
       if (v == null) continue;
@@ -725,16 +1041,17 @@
     const years = [...byYear.keys()].sort((a, b) => a - b);
     const allVals = years.flatMap((y) => byYear.get(y).map((p) => p.y));
     const yScale = resolveYScale(allVals);
+    const xScale = resolveXScale();
     syncYInputs(yScale);
+    syncXInputs(xScale);
 
-    const selectedCount = state.selected.size;
-    const totalCount = state.parcels.features.length;
     const yNote =
       state.yMin != null || state.yMax != null ? "manual Y" : "auto Y";
-    els.chartCaption.textContent = `${selectedCount}/${totalCount} parcels · Jun–Dec by year · ${yNote} (${years.length} years)`;
+    const xNote = `${doyLabelShort(xScale.min)}–${doyLabelShort(xScale.max)}`;
+    els.chartCaption.textContent = `${chartScopeNote()} · ${xNote} · ${yNote} (${years.length} years)`;
 
     const current = scenes[state.sceneIndexPos];
-    const curDay = current ? seasonDay(current.date) : null;
+    const curDay = current ? dayOfYear(current.date) : null;
     const curYear = current ? parseIso(current.date).y : null;
     const curVal =
       curDay != null && curYear != null ? sceneValue(current) : null;
@@ -797,7 +1114,7 @@
               title: (items) => {
                 const raw = items[0]?.raw;
                 if (!raw) return "";
-                return raw.date || `${seasonDayLabel(raw.x)} · day ${raw.x}`;
+                return raw.date || `${doyLabelShort(raw.x)} · day ${raw.x}`;
               },
               label: (ctx) => {
                 if (ctx.parsed.y == null) return "No data";
@@ -809,18 +1126,21 @@
         scales: {
           x: {
             type: "linear",
-            min: 0,
-            max: 213,
+            min: xScale.min,
+            max: xScale.max,
             title: { display: false },
             afterBuildTicks: (axis) => {
-              axis.ticks = [0, 30, 61, 92, 122, 153, 183].map((value) => ({
-                value,
-              }));
+              const marks = [
+                0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334,
+              ].filter((v) => v >= axis.min && v <= axis.max);
+              axis.ticks = (marks.length ? marks : [axis.min, axis.max]).map(
+                (value) => ({ value })
+              );
             },
             ticks: {
               color: "#6b5e4e",
               maxRotation: 0,
-              callback: (val) => seasonDayLabel(val),
+              callback: (val) => doyLabel(val) || doyLabelShort(val),
             },
             grid: { color: "rgba(44,36,24,0.06)" },
           },
@@ -850,7 +1170,7 @@
     if (state.chartMode === "yoy") {
       const scenes = state.index?.scenes || [];
       const current = scenes[state.sceneIndexPos];
-      const curDay = current ? seasonDay(current.date) : null;
+      const curDay = current ? dayOfYear(current.date) : null;
       const curVal = current && curDay != null ? sceneValue(current) : null;
       const curYear = current ? parseIso(current.date).y : null;
 
@@ -932,6 +1252,7 @@
       );
       renderParcelToggles();
       state.parcelsLayer.setStyle((f) => parcelStyle(f.properties.id));
+      updateAreaUi();
       updateChart();
       updateSceneMeta();
       renderLandSummary();
@@ -941,6 +1262,7 @@
       state.selected = new Set(first ? [first] : []);
       renderParcelToggles();
       state.parcelsLayer.setStyle((f) => parcelStyle(f.properties.id));
+      updateAreaUi();
       updateChart();
       updateSceneMeta();
       renderLandSummary();
@@ -967,22 +1289,33 @@
     els.chartModes?.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-mode]");
       if (!btn) return;
+      if (btn.dataset.mode === state.chartMode) return;
       state.chartMode = btn.dataset.mode;
+      resetYAuto();
       updateChart();
     });
-    els.yMin?.addEventListener("change", applyYInputs);
-    els.yMax?.addEventListener("change", applyYInputs);
-    els.yMin?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") applyYInputs();
+    els.xHalfTabs?.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-half]");
+      if (!btn || btn.disabled) return;
+      if (btn.dataset.half === state.half) {
+        resetYAuto();
+        updateChart();
+        return;
+      }
+      applyHalfPreset(btn.dataset.half, true);
     });
-    els.yMax?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") applyYInputs();
-    });
+    els.yMinSlider?.addEventListener("input", applyYSliders);
+    els.yMaxSlider?.addEventListener("input", applyYSliders);
     els.yAuto?.addEventListener("click", () => {
-      state.yMin = null;
-      state.yMax = null;
+      resetYAuto();
       updateChart();
     });
+    els.xMinSlider?.addEventListener("input", applyXSliders);
+    els.xMaxSlider?.addEventListener("input", applyXSliders);
+    els.drawArea?.addEventListener("click", toggleDrawArea);
+    els.clearArea?.addEventListener("click", () => clearAreaFilter(true));
+    syncHalfTabs();
+    syncChartModeButtons();
     window.addEventListener("resize", () => map.invalidateSize());
   }
 

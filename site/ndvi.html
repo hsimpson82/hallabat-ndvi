@@ -17,13 +17,20 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin=""
     />
-    <link rel="stylesheet" href="ndvi.css?v=water2" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"
+    />
+    <link rel="stylesheet" href="ndvi.css?v=axis2" />
   </head>
   <body>
     <div class="ndvi-app">
       <header class="ndvi-top">
         <div class="brand">
-          <a class="back" href="index.html">← Planted area</a>
+          <div class="brand-links">
+            <a class="back" href="index.html">← Planted area</a>
+            <a class="back" href="help.html">Help / intro</a>
+          </div>
           <p class="eyebrow">Jordan farms</p>
           <h1>Vegetation &amp; moisture</h1>
         </div>
@@ -39,12 +46,17 @@
       <aside class="ndvi-side">
         <section class="card">
           <h2>Parcels</h2>
-          <p class="hint">Toggle parcels to include in the average chart.</p>
+          <p class="hint">Toggle parcels, or draw an area on the map to filter the timeline average.</p>
           <div id="parcel-toggles" class="chip-row"></div>
           <div class="row-actions">
             <button type="button" id="select-all">All</button>
             <button type="button" id="select-none">None</button>
           </div>
+          <div class="row-actions area-actions">
+            <button type="button" id="draw-area">Draw area</button>
+            <button type="button" id="clear-area" hidden>Clear area</button>
+          </div>
+          <p id="area-filter-status" class="hint" hidden></p>
         </section>
 
         <section id="water-card" class="card water-card" hidden>
@@ -98,13 +110,34 @@
             <div class="chart-tools">
               <div id="chart-modes" class="chart-modes" role="group" aria-label="Chart mode">
                 <button type="button" data-mode="full" aria-pressed="false">Full history</button>
-                <button type="button" data-mode="yoy" aria-pressed="true">YoY Jun–Dec</button>
+                <button type="button" data-mode="yoy" aria-pressed="true">YoY overlay</button>
               </div>
-              <div class="y-scale" aria-label="Y axis range">
-                <label>Y min <input id="y-min" type="number" step="0.01" inputmode="decimal" /></label>
-                <label>Y max <input id="y-max" type="number" step="0.01" inputmode="decimal" /></label>
-                <button type="button" id="y-auto">Auto</button>
+              <div id="x-half-tabs" class="chart-modes half-tabs" role="group" aria-label="Season window">
+                <button type="button" data-half="h1" aria-pressed="false">H1</button>
+                <button type="button" data-half="h2" aria-pressed="true">H2</button>
+                <button type="button" data-half="full" aria-pressed="false">Full year</button>
               </div>
+            </div>
+          </div>
+          <div id="axis-bar" class="axis-bar">
+            <div class="dual-range" data-axis="y" aria-label="Y axis range">
+              <span class="dual-label">Y</span>
+              <span id="y-min-label" class="dual-val">—</span>
+              <div class="dual-track">
+                <input id="y-min-slider" type="range" min="-20" max="100" step="1" value="0" />
+                <input id="y-max-slider" type="range" min="-20" max="100" step="1" value="100" />
+              </div>
+              <span id="y-max-label" class="dual-val">—</span>
+              <button type="button" id="y-auto" class="dual-reset">Auto</button>
+            </div>
+            <div id="x-scale-block" class="dual-range" data-axis="x" aria-label="X axis range">
+              <span class="dual-label">X</span>
+              <span id="x-min-label" class="dual-val">Jun</span>
+              <div class="dual-track">
+                <input id="x-min-slider" type="range" min="0" max="364" step="1" value="151" />
+                <input id="x-max-slider" type="range" min="0" max="364" step="1" value="364" />
+              </div>
+              <span id="x-max-label" class="dual-val">Dec</span>
             </div>
           </div>
           <div class="chart-wrap">
@@ -119,7 +152,8 @@
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
       crossorigin=""
     ></script>
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="ndvi.js?v=water2"></script>
+    <script src="ndvi.js?v=drawvis1"></script>
   </body>
 </html>
