@@ -17,6 +17,8 @@
     chartMode: "yoy",
     yMin: null,
     yMax: null,
+    water: null,
+    waterChart: null,
   };
 
   const els = {
@@ -41,6 +43,10 @@
     yMin: document.getElementById("y-min"),
     yMax: document.getElementById("y-max"),
     yAuto: document.getElementById("y-auto"),
+    waterCanvas: document.getElementById("water-chart"),
+    waterCard: document.getElementById("water-card"),
+    waterCardCaption: document.getElementById("water-card-caption"),
+    waterList: document.getElementById("water-list"),
   };
 
   const map = L.map("map", { zoomControl: true });
@@ -162,6 +168,7 @@
     renderFarmTabs();
     state.farmMeta = await loadJson(`data/farms/${farmId}/meta.json`);
     state.parcels = await loadJson(`data/farms/${farmId}/parcels.geojson`);
+    await loadWater(farmId);
 
     state.selected = new Set(
       state.parcels.features.map((f) => String(f.properties.id))
@@ -171,18 +178,33 @@
     renderParcelToggles();
     renderLandSummary();
 
-    const b = state.farmMeta.bbox;
+    syncUrl();
+    await loadMeasure(farmId);
+    fitFarmBounds();
+  }
+
+  function fitFarmBounds() {
+    const b = state.farmMeta?.bbox;
+    if (!b) return;
+    map.invalidateSize();
     map.fitBounds(
       [
         [b[1], b[0]],
         [b[3], b[2]],
       ],
-      { padding: [36, 36] }
+      { padding: [40, 40], maxZoom: 15 }
     );
-    requestAnimationFrame(() => map.invalidateSize());
+  }
 
-    syncUrl();
-    await loadMeasure(farmId);
+  async function loadWater(farmId) {
+    state.water = null;
+    const file = state.farmMeta?.water?.file || "water.json";
+    try {
+      state.water = await loadJson(`data/farms/${farmId}/${file}`);
+    } catch {
+      state.water = null;
+    }
+    updateWaterChart();
   }
 
   async function selectMeasure(measure) {
@@ -237,12 +259,109 @@
     const feats = state.parcels.features;
     const selected = feats.filter((f) => state.selected.has(String(f.properties.id)));
     const total = selected.reduce((s, f) => s + (f.properties.areaDonum || 0), 0);
+    const annual = state.water?.annual || [];
+    const latest = annual.length ? annual[annual.length - 1] : null;
+    const waterRow = latest
+      ? `<li><span>Water ${latest.year}</span><strong>${latest.consumption.toLocaleString()} m³</strong></li>`
+      : "";
     els.landSummary.innerHTML = `
       <li><span>Farm</span><strong>${state.farmMeta.name}</strong></li>
       <li><span>Index</span><strong>${measureLabel()}</strong></li>
       <li><span>Selected parcels</span><strong>${selected.length} / ${feats.length}</strong></li>
       <li><span>Selected area</span><strong>${total.toFixed(2)} donum</strong></li>
+      ${waterRow}
     `;
+  }
+
+  function destroyWaterChart() {
+    if (state.waterChart) {
+      state.waterChart.destroy();
+      state.waterChart = null;
+    }
+  }
+
+  function updateWaterChart() {
+    const annual = state.water?.annual || [];
+    if (!annual.length || typeof Chart === "undefined" || !els.waterCard) {
+      if (els.waterCard) els.waterCard.hidden = true;
+      destroyWaterChart();
+      return;
+    }
+
+    const meter = state.farmMeta?.water?.meter || state.water.meter || "";
+    if (els.waterCardCaption) {
+      els.waterCardCaption.textContent = meter
+        ? `Meter ${meter} · year to 31 Dec`
+        : "Calendar year to 31 Dec";
+    }
+    if (els.waterList) {
+      els.waterList.innerHTML = annual
+        .map(
+          (r) =>
+            `<li><span>${r.year}</span><strong>${r.consumption.toLocaleString()} m³</strong></li>`
+        )
+        .join("");
+    }
+    els.waterCard.hidden = false;
+
+    const labels = annual.map((r) => String(r.year));
+    const values = annual.map((r) => r.consumption);
+    const scene = state.index?.scenes?.[state.sceneIndexPos];
+    const curYear = scene ? parseIso(scene.date).y : null;
+    const colors = annual.map((r) =>
+      r.year === curYear ? "#3d6b3a" : "rgba(61, 107, 58, 0.45)"
+    );
+
+    destroyWaterChart();
+    if (!els.waterCanvas) return;
+    state.waterChart = new Chart(els.waterCanvas.getContext("2d"), {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Water m³",
+            data: values,
+            backgroundColor: colors,
+            borderColor: "#3d6b3a",
+            borderWidth: 1,
+            borderRadius: 6,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const row = annual[ctx.dataIndex];
+                if (!row) return "";
+                return `${row.consumption.toLocaleString()} m³ · bill ${row.debit.toLocaleString()} JD`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            ticks: { color: "#6b5e4e" },
+            grid: { display: false },
+          },
+          y: {
+            beginAtZero: false,
+            ticks: {
+              color: "#6b5e4e",
+              callback: (v) => Number(v).toLocaleString(),
+            },
+            grid: { color: "rgba(44,36,24,0.08)" },
+          },
+        },
+      },
+    });
+
   }
 
   async function loadMeasure(farmId) {
@@ -328,7 +447,18 @@
     els.scrubber.value = String(i);
     updateSceneMeta();
     syncChartCrosshair();
+    highlightWaterYear();
     requestAnimationFrame(() => map.invalidateSize());
+  }
+
+  function highlightWaterYear() {
+    if (!state.waterChart || !state.water?.annual) return;
+    const scene = state.index?.scenes?.[state.sceneIndexPos];
+    const curYear = scene ? parseIso(scene.date).y : null;
+    state.waterChart.data.datasets[0].backgroundColor = state.water.annual.map(
+      (r) => (r.year === curYear ? "#3d6b3a" : "rgba(61, 107, 58, 0.35)")
+    );
+    state.waterChart.update("none");
   }
 
   function avgForScene(scene) {

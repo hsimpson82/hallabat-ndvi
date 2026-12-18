@@ -14,12 +14,15 @@
     seasonCache: new Map(), // `${id}_${year}_${season}` -> {ndvi, imageDates}
     landBounds: null,
     farmId: "hallabat",
+    waterByYear: new Map(), // year -> consumption m³
   };
 
   const els = {
     parcelToggles: document.getElementById("parcel-toggles"),
     timeline: document.getElementById("timeline"),
     timelineCaption: document.getElementById("timeline-caption"),
+    timelineTooltip: document.getElementById("timeline-tooltip"),
+    timelineCard: document.querySelector(".timeline-card"),
     totalDonum: document.getElementById("total-donum"),
     parcelStats: document.getElementById("parcel-stats"),
     parcelInfoCards: document.getElementById("parcel-info-cards"),
@@ -392,15 +395,19 @@
 
   async function init() {
     setStatus("Loading…");
-    const [meta, summary, parcels, timeline] = await Promise.all([
+    const [meta, summary, parcels, timeline, water] = await Promise.all([
       loadJson("data/meta.json"),
       loadJson("data/summary.json"),
       loadJson("data/parcels.geojson"),
       loadJson("data/timeline.json"),
+      loadJson("data/farms/hallabat/water.json").catch(() => null),
     ]);
     state.meta = meta;
     state.summary = summary;
     state.timeline = timeline;
+    state.waterByYear = new Map(
+      (water?.annual || []).map((row) => [row.year, row.consumption])
+    );
     state.selectedParcels = new Set(meta.parcels.map((p) => p.id));
     state.year = meta.years[meta.years.length - 1];
     state.season = "Spring";
@@ -462,24 +469,78 @@
     return { spring, autumn, total: spring + autumn };
   }
 
+  function waterForYear(year) {
+    return state.waterByYear.get(year) || 0;
+  }
+
   function renderTimeline() {
     els.timeline.style.setProperty("--year-count", String(state.meta.years.length));
-    const max = Math.max(1, ...state.meta.years.map((y) => activityForYear(y).total));
+    const maxPlanted = Math.max(
+      1,
+      ...state.meta.years.map((y) => activityForYear(y).total)
+    );
+    const maxWater = Math.max(
+      1,
+      ...state.meta.years.map((y) => waterForYear(y))
+    );
     els.timeline.innerHTML = state.meta.years
       .map((year) => {
         const act = activityForYear(year);
-        const springH = Math.max(2, Math.round((act.spring / max) * 42));
-        const autumnH = Math.max(2, Math.round((act.autumn / max) * 42));
+        const water = waterForYear(year);
+        const springH =
+          act.spring > 0 ? Math.max(2, Math.round((act.spring / maxPlanted) * 42)) : 0;
+        const autumnH =
+          act.autumn > 0 ? Math.max(2, Math.round((act.autumn / maxPlanted) * 42)) : 0;
+        const waterH =
+          water > 0 ? Math.max(2, Math.round((water / maxWater) * 42)) : 0;
         const selected = year === state.year ? "true" : "false";
-        return `<button type="button" class="year-tick" role="option" data-year="${year}" aria-selected="${selected}" title="${year}: ${act.total.toFixed(1)} donum">
+        const label = [
+          `Spring ${act.spring.toFixed(1)} donum`,
+          `Autumn ${act.autumn.toFixed(1)} donum`,
+          water ? `Water ${water.toLocaleString()} m³` : "Water —",
+        ].join(", ");
+        return `<button type="button" class="year-tick" role="option" data-year="${year}" aria-selected="${selected}" aria-label="${year}: ${label}" data-spring="${act.spring.toFixed(1)}" data-autumn="${act.autumn.toFixed(1)}" data-water="${water}">
           <span class="bars" aria-hidden="true">
             <span class="bar" style="height:${springH}px"></span>
             <span class="bar autumn" style="height:${autumnH}px"></span>
+            <span class="bar water" style="height:${waterH}px"></span>
           </span>
-          <span class="label">${year}</span>
+          <span class="label">${String(year).slice(2)}</span>
         </button>`;
       })
       .join("");
+  }
+
+  function hideTimelineTooltip() {
+    if (!els.timelineTooltip) return;
+    els.timelineTooltip.hidden = true;
+  }
+
+  function showTimelineTooltip(btn) {
+    if (!els.timelineTooltip || !els.timelineCard || !btn) return;
+    const year = btn.dataset.year;
+    const spring = Number(btn.dataset.spring || 0);
+    const autumn = Number(btn.dataset.autumn || 0);
+    const water = Number(btn.dataset.water || 0);
+    const waterRow = water
+      ? `<div class="tip-row"><span><i class="water"></i>Water</span><strong>${water.toLocaleString()} m³</strong></div>`
+      : `<div class="tip-row"><span><i class="water"></i>Water</span><strong>—</strong></div>`;
+    els.timelineTooltip.innerHTML = `
+      <strong>${year}</strong>
+      <div class="tip-row"><span><i class="spring"></i>Spring planted</span><strong>${spring.toFixed(1)} donum</strong></div>
+      <div class="tip-row"><span><i class="autumn"></i>Autumn planted</span><strong>${autumn.toFixed(1)} donum</strong></div>
+      ${waterRow}
+    `;
+    els.timelineTooltip.hidden = false;
+    const cardRect = els.timelineCard.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    const tipWidth = els.timelineTooltip.offsetWidth || 180;
+    let left = btnRect.left + btnRect.width / 2 - cardRect.left;
+    left = Math.max(tipWidth / 2 + 8, Math.min(left, cardRect.width - tipWidth / 2 - 8));
+    // Anchor under the year tick so it stays inside the sheet (not cropped above)
+    const top = btnRect.bottom - cardRect.top;
+    els.timelineTooltip.style.left = `${left}px`;
+    els.timelineTooltip.style.top = `${top}px`;
   }
 
   function syncSeasonButtons() {
@@ -731,6 +792,25 @@
       const btn = e.target.closest(".year-tick");
       if (!btn) return;
       selectYear(btn.dataset.year);
+    });
+
+    els.timeline.addEventListener("pointerover", (e) => {
+      const btn = e.target.closest(".year-tick");
+      if (!btn || !els.timeline.contains(btn)) return;
+      showTimelineTooltip(btn);
+    });
+    els.timeline.addEventListener("pointermove", (e) => {
+      const btn = e.target.closest(".year-tick");
+      if (!btn || !els.timeline.contains(btn)) return;
+      showTimelineTooltip(btn);
+    });
+    els.timeline.addEventListener("pointerleave", hideTimelineTooltip);
+    els.timeline.addEventListener("focusout", (e) => {
+      if (!els.timeline.contains(e.relatedTarget)) hideTimelineTooltip();
+    });
+    els.timeline.addEventListener("focusin", (e) => {
+      const btn = e.target.closest(".year-tick");
+      if (btn) showTimelineTooltip(btn);
     });
 
     els.seasonButtons.forEach((btn) => {

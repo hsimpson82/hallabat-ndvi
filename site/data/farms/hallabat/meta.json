@@ -15,5 +15,11 @@
   "center": [
     36.39094521786385,
     32.121091793707
-  ]
+  ],
+  "water": {
+    "account": "1-75858",
+    "meter": "64996418",
+    "subscriber": "Bahaa El-Din Abdullah and Partners",
+    "file": "water.json"
+  }
 }

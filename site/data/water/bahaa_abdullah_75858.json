@@ -1,0 +1,57 @@
+{
+  "source": "سلطة المياه — كشف حساب مشترك",
+  "printed": "2026-12-17",
+  "subscriber": "بهاء الدين عبدالله وشركاه",
+  "subscriberLatin": "Bahaa El-Din Abdullah and Partners",
+  "account": "1-75858",
+  "siteNumber": "0-055055-001--302",
+  "meter": "64996418",
+  "unit": "m3",
+  "note": "Annual meter periods end 31 Dec. Consumption = current − previous reading.",
+  "annual": [
+    {
+      "periodEnd": "2022-12-31",
+      "periodStart": "2021-12-31",
+      "year": 2022,
+      "previousReading": 2670777,
+      "currentReading": 3055844,
+      "consumption": 385067,
+      "debit": 1255.335,
+      "invoiceDate": "2023-06-05",
+      "invoiceRef": "BLQ01195282"
+    },
+    {
+      "periodEnd": "2023-12-31",
+      "periodStart": "2022-12-31",
+      "year": 2023,
+      "previousReading": 3055844,
+      "currentReading": 3374029,
+      "consumption": 318185,
+      "debit": 920.925,
+      "invoiceDate": "2024-07-10",
+      "invoiceRef": null
+    },
+    {
+      "periodEnd": "2024-12-31",
+      "periodStart": "2023-12-31",
+      "year": 2024,
+      "previousReading": 3374029,
+      "currentReading": 3681414,
+      "consumption": 307385,
+      "debit": 666.925,
+      "invoiceDate": "2025-02-12",
+      "invoiceRef": null
+    },
+    {
+      "periodEnd": "2025-12-31",
+      "periodStart": "2024-12-31",
+      "year": 2025,
+      "previousReading": 3681414,
+      "currentReading": 4013521,
+      "consumption": 332107,
+      "debit": 990.535,
+      "invoiceDate": "2026-03-30",
+      "invoiceRef": null
+    }
+  ]
+}

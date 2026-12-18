@@ -17,7 +17,7 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
       crossorigin=""
     />
-    <link rel="stylesheet" href="ndvi.css" />
+    <link rel="stylesheet" href="ndvi.css?v=water2" />
   </head>
   <body>
     <div class="ndvi-app">
@@ -45,6 +45,15 @@
             <button type="button" id="select-all">All</button>
             <button type="button" id="select-none">None</button>
           </div>
+        </section>
+
+        <section id="water-card" class="card water-card" hidden>
+          <h2>Annual water use</h2>
+          <p id="water-card-caption" class="hint">Hallabat meter</p>
+          <div class="water-wrap">
+            <canvas id="water-chart"></canvas>
+          </div>
+          <ul id="water-list" class="summary-list"></ul>
         </section>
 
         <section class="card player-card">
@@ -111,6 +120,6 @@
       crossorigin=""
     ></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="ndvi.js"></script>
+    <script src="ndvi.js?v=water2"></script>
   </body>
 </html>

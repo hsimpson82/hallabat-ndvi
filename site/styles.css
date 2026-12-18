@@ -473,6 +473,7 @@ body.sheet-open .peek-hint {
 }
 
 .timeline-card {
+  position: relative;
   padding: 0.35rem 0.9rem 0.7rem;
   border-bottom: 1px solid var(--line);
   flex: 0 0 auto;
@@ -536,18 +537,22 @@ body.sheet-open .peek-hint {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 .year-tick .bar {
-  width: 9px;
+  width: 7px;
   border-radius: 4px 4px 1px 1px;
   background: var(--wheat);
-  min-height: 2px;
+  min-height: 0;
 }
 
 .year-tick .bar.autumn {
   background: var(--field);
+}
+
+.year-tick .bar.water {
+  background: #3a7ca5;
 }
 
 .year-tick .label {
@@ -568,6 +573,95 @@ body.sheet-open .peek-hint {
 
 .year-tick[aria-selected="true"] .bar.autumn {
   background: #dff0c8;
+}
+
+.year-tick[aria-selected="true"] .bar.water {
+  background: #9fd0ef;
+}
+
+.timeline-tooltip {
+  position: absolute;
+  z-index: 30;
+  min-width: 11.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: #1a1610;
+  color: #f7f3ea;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+}
+
+.timeline-tooltip[hidden] {
+  display: none !important;
+}
+
+.timeline-tooltip strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+}
+
+.timeline-tooltip .tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.12rem 0;
+}
+
+.timeline-tooltip .tip-row i {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  margin-right: 0.35rem;
+  vertical-align: -0.05rem;
+}
+
+.timeline-tooltip .tip-row i.spring {
+  background: var(--wheat);
+}
+
+.timeline-tooltip .tip-row i.autumn {
+  background: var(--field-bright);
+}
+
+.timeline-tooltip .tip-row i.water {
+  background: #6eb3d8;
+}
+
+.timeline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  margin: 0.15rem 0 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.timeline-legend .swatch {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  margin-right: 0.3rem;
+  vertical-align: -0.1rem;
+}
+
+.timeline-legend .swatch.spring {
+  background: var(--wheat);
+}
+
+.timeline-legend .swatch.autumn {
+  background: var(--field);
+}
+
+.timeline-legend .swatch.water {
+  background: #3a7ca5;
 }
 
 .season-toggle {
